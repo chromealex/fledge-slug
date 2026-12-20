@@ -1,0 +1,36 @@
+// A readable label for a path segment. Percent-encode it when forming a URL.
+use unicode
+
+fn make(text: str) -> str {
+	let parts: [str] = []
+	var pending = false
+	for code in unicode.codes(unicode.nfc(unicode.lower(text))) {
+		if unicode.is_letter(code)||unicode.is_digit(code) {
+			if pending { push(parts, "-") }
+			push(parts, unicode.char(code))
+			pending = false
+		} else {
+			pending = len(parts)>0
+		}
+	}
+	return join(parts, "")
+}
+
+test "trim and collapse separators" {
+	assert make(" /Release: Fledge 1.0! ")=="release-fledge-1-0"
+	assert make("API__v2---URL")=="api-v2-url"
+	assert make("a/../b?c#d")=="a-b-c-d"
+}
+
+test "empty labels" {
+	assert make("")==""
+	assert make("...   --- 🦊")==""
+}
+
+test "unicode letters and digits" {
+	assert make("Привет, Мир! 2026")=="привет-мир-2026"
+	assert make("Café 東京")=="café-東京"
+	assert make("Café")=="café"
+	let title = "Чай + кофе 42"
+	assert make(make(title))==make(title)
+}
